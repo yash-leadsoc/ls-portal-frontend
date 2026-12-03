@@ -8,6 +8,34 @@ import HelpVideoSettings from '../../components/HelpVideoSettings';
 export default function AccountPage() {
   const { user, logout, setUser } = useAuth();
   const [show, setShow] = useState(false);
+const [editingEmail, setEditingEmail] = useState(false);
+const [email, setEmail] = useState(user.email || '');
+const [savingEmail, setSavingEmail] = useState(false);
+
+const { toast, toastError } = useToast();
+
+const saveEmail = async () => {
+  if (!email.trim()) {
+    toastError('Email is required');
+    return;
+  }
+
+  setSavingEmail(true);
+
+  try {
+    const res = await api.updateMyProfile({
+      email: email.trim().toLowerCase(),
+    });
+
+    setUser({ ...user, ...res.user });
+    setEditingEmail(false);
+    toast('Email updated successfully');
+  } catch (e) {
+    toastError(e);
+  } finally {
+    setSavingEmail(false);
+  }
+};
 
   return (
     <>
@@ -21,7 +49,30 @@ export default function AccountPage() {
           <div className="avatar" style={{ width: 58, height: 58, fontSize: 20 }}>{initials(user.name)}</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--navy)' }}>{user.name}</div>
-            <div className="muted" style={{ fontSize: 13 }}>{user.email}</div>
+           <div
+  style={{
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    flexWrap: 'wrap',
+    marginTop: 4,
+  }}
+>
+  <span className="muted" style={{ fontSize: 13 }}>
+    {user.email}
+  </span>
+
+  <Button
+    size="sm"
+    variant="ghost"
+    onClick={() => {
+      setEmail(user.email || '');
+      setEditingEmail(true);
+    }}
+  >
+    ✏️ Edit email
+  </Button>
+</div>
             <div style={{ marginTop: 8 }}>
               <Badge kind="info">{user.role.toUpperCase()}</Badge>{' '}
               <Badge kind="neutral">{user.employeeCode || '—'}</Badge>
@@ -50,6 +101,44 @@ export default function AccountPage() {
       </div>
 
       {show && <PasswordModal onClose={() => setShow(false)} />}
+
+        {editingEmail && (
+  <Modal
+    title="Update email address"
+    onClose={() => setEditingEmail(false)}
+    footer={
+      <>
+        <Button variant="ghost" onClick={() => setEditingEmail(false)}>
+          Cancel
+        </Button>
+
+        <Button
+          variant="cyan"
+          onClick={saveEmail}
+          disabled={savingEmail}
+        >
+          {savingEmail ? <Spinner sm /> : 'Save email'}
+        </Button>
+      </>
+    }
+  >
+    <div className="field">
+      <label>New email address</label>
+      <input
+        className="input"
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="name@example.com"
+      />
+    </div>
+
+    <p className="muted" style={{ fontSize: 12 }}>
+      This email address will be used for future account communications
+      and login.
+    </p>
+  </Modal>
+)}
     </>
   );
 }

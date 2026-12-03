@@ -6,6 +6,7 @@ import { initials } from './ui';
 import PortalAssistant from './PortalAssistant';
 import NotificationBell from './NotificationBell';
 import { useUsageTracking } from '../services/usageTracker';
+import MobileAppPopup from "../components/MobileAppPopup";
 
 const TRAINING = (withDomains = true) => ({
   group: 'Training', icon: '🎓',
@@ -154,6 +155,7 @@ export default function Layout({ children }) {
           )}
         </nav>
 
+        <MobileAppPopup />
         <div className="side-foot">
           Signed in as<br />
           <div className="side-foot1">

@@ -350,6 +350,7 @@ const RecycleBin = lazy(() => import('./pages/shared/RecycleBin'));
 const BenchTracker = lazy(() => import('./pages/admin/BenchTracker'));
 const SendMail = lazy(() => import('./pages/admin/SendMail'));
 const MailAutomation = lazy(() => import('./pages/admin/MailAutomation'));
+import Install from "./pages/Install";
 import ExamAdminLogin from './pages/exam/ExamAdminLogin';
 import ExamAdminLayout from './pages/exam/ExamAdminLayout';
 
@@ -408,6 +409,7 @@ function AdminRoutes() {
       <Route path="/account" element={<AccountPage />} />
       <Route path="/recycle-bin" element={<RecycleBin />} />
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/install" element={<Install />} />
     </Routes>
   );
 }
@@ -431,6 +433,7 @@ function BuRoutes() {
       <Route path="/interviews" element={<InterviewsPage />} />
       <Route path="/account" element={<AccountPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/install" element={<Install />} />
     </Routes>
   );
 }
@@ -455,6 +458,7 @@ function CtoRoutes() {
       <Route path="/interviews" element={<InterviewsPage />} />
       <Route path="/account" element={<AccountPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/install" element={<Install />} />
     </Routes>
   );
 }
@@ -477,6 +481,7 @@ function ManagerRoutes() {
       <Route path="/interviews" element={<InterviewsPage />} />
       <Route path="/account" element={<AccountPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/install" element={<Install />} />
     </Routes>
   );
 }
@@ -495,6 +500,7 @@ function EmployeeRoutes() {
       <Route path="/interviews" element={<InterviewsPage />} />
       <Route path="/account" element={<AccountPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/install" element={<Install />} />
     </Routes>
   );
 }
@@ -509,6 +515,7 @@ function StudentExamRoutes() {
       <Route path="attempt/:attemptId" element={<ExamInterface />} />
       <Route path="submitted/:attemptId" element={<ExamSubmitted />} />
       <Route path="*" element={<Navigate to="/exam" replace />} />
+      
     </Routes>
   );
 }

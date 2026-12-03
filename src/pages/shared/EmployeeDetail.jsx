@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { api } from '../../api/client';
-import { Kpi, LoadingPage, Empty } from '../../components/ui';
-import { useToast } from '../../components/Toast';
-import ResumeViewer from '../../components/ResumeViewer';
-
-import { useAuth } from '../../auth/AuthContext';
-
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { api } from "../../api/client";
+import { Kpi, LoadingPage, Empty } from "../../components/ui";
+import { useToast } from "../../components/Toast";
+import ResumeViewer from "../../components/ResumeViewer";
+import { useLocation } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 
 export default function EmployeeDetail() {
   const { id } = useParams();
   const nav = useNavigate();
   const { toastError } = useToast();
-
+  const location = useLocation();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [allDomains, setAllDomains] = useState([]);
@@ -29,19 +28,28 @@ export default function EmployeeDetail() {
   const [exSubs, setExSubs] = useState([]);
 
   useEffect(() => {
-    if (!selectedDomainId) { setExSubs([]); return; }
+    if (!selectedDomainId) {
+      setExSubs([]);
+      return;
+    }
     (async () => {
       try {
         const r = await api.listExercises(selectedDomainId);
         const list = r.exercises || [];
         const withSubs = await Promise.all(
           list.map(async (ex) => {
-            try { const s = await api.exerciseSubmissions(ex._id); return { ex, subs: s.submissions || [] }; }
-            catch { return { ex, subs: [] }; }
-          })
+            try {
+              const s = await api.exerciseSubmissions(ex._id);
+              return { ex, subs: s.submissions || [] };
+            } catch {
+              return { ex, subs: [] };
+            }
+          }),
         );
         setExSubs(withSubs);
-      } catch { setExSubs([]); }
+      } catch {
+        setExSubs([]);
+      }
     })();
   }, [selectedDomainId]);
 
@@ -86,13 +94,14 @@ export default function EmployeeDetail() {
     if (selectedDomainId) return;
 
     const assignedIds = (data?.user?.assignedDomains || [])
-      .map((d) => (typeof d === 'string' ? d : d?._id || d?.id))
+      .map((d) => (typeof d === "string" ? d : d?._id || d?.id))
       .filter(Boolean)
       .map(String);
 
     const available = allDomains || [];
     const firstAssigned =
-      available.find((d) => assignedIds.includes(String(d._id || d.id))) || available[0];
+      available.find((d) => assignedIds.includes(String(d._id || d.id))) ||
+      available[0];
 
     if (firstAssigned) {
       setSelectedDomainId(String(firstAssigned._id || firstAssigned.id));
@@ -104,10 +113,12 @@ export default function EmployeeDetail() {
 
   const { user, progress = {}, summary = {} } = data;
 
-  const canEdit = ['admin', 'bu', 'manager'].includes(String(loggedUser?.role || '').toLowerCase());
+  const canEdit = ["admin", "bu", "manager"].includes(
+    String(loggedUser?.role || "").toLowerCase(),
+  );
 
   const assignedIds = (user.assignedDomains || [])
-    .map((d) => (typeof d === 'string' ? d : d?._id || d?.id))
+    .map((d) => (typeof d === "string" ? d : d?._id || d?.id))
     .filter(Boolean)
     .map(String);
 
@@ -125,7 +136,11 @@ export default function EmployeeDetail() {
   Object.values(progress).forEach((d) => {
     const domainId = String(d.domainId);
     if (!domainId) return;
-    domainMap.set(domainId, { ...(domainMap.get(domainId) || {}), ...d, _id: domainId });
+    domainMap.set(domainId, {
+      ...(domainMap.get(domainId) || {}),
+      ...d,
+      _id: domainId,
+    });
   });
 
   const domains = Array.from(domainMap.values())
@@ -133,10 +148,12 @@ export default function EmployeeDetail() {
     .sort((a, b) => {
       if (a.assigned && !b.assigned) return -1;
       if (!a.assigned && b.assigned) return 1;
-      return String(a.name || '').localeCompare(String(b.name || ''));
+      return String(a.name || "").localeCompare(String(b.name || ""));
     });
 
-  const selectedDomain = domains.find((d) => String(d._id) === String(selectedDomainId));
+  const selectedDomain = domains.find(
+    (d) => String(d._id) === String(selectedDomainId),
+  );
   const detail = progressByDomainId[String(selectedDomainId)] || {};
 
   const trainingScore = Number(detail.score ?? detail.overall ?? 0);
@@ -181,7 +198,10 @@ export default function EmployeeDetail() {
       const result = await api.assignUserDomains(id, selectedDomains);
       setData((current) => ({
         ...current,
-        user: { ...current.user, assignedDomains: result.assignedDomains || selectedDomains },
+        user: {
+          ...current.user,
+          assignedDomains: result.assignedDomains || selectedDomains,
+        },
       }));
       setShowDomainModal(false);
     } catch (e) {
@@ -197,47 +217,90 @@ export default function EmployeeDetail() {
 
   return (
     <>
-      <button className="btn link" onClick={() => nav(-1)} style={{ marginBottom: 12 }}>
+      <button
+        className="btn link"
+        onClick={() => {
+          if (location.state?.returnTo) {
+            nav(location.state.returnTo);
+          } else {
+            nav(-1);
+          }
+        }}
+        style={{ marginBottom: 12 }}
+      >
         ← Back
       </button>
 
       <div
         className="page-head"
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 20,
+          flexWrap: "wrap",
+        }}
       >
         <div>
-          <div className="row" style={{ alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div
+            className="row"
+            style={{ alignItems: "center", gap: 10, flexWrap: "wrap" }}
+          >
             <h1 style={{ margin: 0 }}>{user.name}</h1>
             {user.streak && (
               <span
                 title={`Longest: ${user.streak.longest ?? 0} days`}
                 style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c',
-                  borderRadius: 999, padding: '3px 10px', fontSize: 12.5, fontWeight: 700,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  background: "#fff7ed",
+                  border: "1px solid #fed7aa",
+                  color: "#c2410c",
+                  borderRadius: 999,
+                  padding: "3px 10px",
+                  fontSize: 12.5,
+                  fontWeight: 700,
                 }}
               >
                 🔥 {user.streak.current ?? 0}-day streak
               </span>
             )}
           </div>
-          <p style={{ margin: '4px 0 0' }}>{user.email} · {user.employeeCode}</p>
+          <p style={{ margin: "4px 0 0" }}>
+            {user.email} · {user.employeeCode}
+          </p>
         </div>
 
-        {(canEdit &&
-          <button className="btn" onClick={openDomainModal}>Assign Domains</button>)}
-
+        {canEdit && (
+          <button className="btn" onClick={openDomainModal}>
+            Assign Domains
+          </button>
+        )}
       </div>
 
       {/* <ProfileCard user={data.user} /> */}
       <ProfileCard
         user={data.user}
-        onUpdated={(updated) => setData((current) => ({ ...current, user: { ...current.user, ...updated } }))}
+        onUpdated={(updated) =>
+          setData((current) => ({
+            ...current,
+            user: { ...current.user, ...updated },
+          }))
+        }
       />
 
       <div className="grid grid-3">
-        <Kpi icon="📅" value={summary.daysEnrolled ?? 0} label="Days enrolled" />
-        <Kpi icon="✅" value={`${summary.avgCompletion ?? 0}%`} label="Average completion" />
+        <Kpi
+          icon="📅"
+          value={summary.daysEnrolled ?? 0}
+          label="Days enrolled"
+        />
+        <Kpi
+          icon="✅"
+          value={`${summary.avgCompletion ?? 0}%`}
+          label="Average completion"
+        />
         <Kpi
           icon="🗂️"
           value={`${summary.domainsStarted ?? 0} / ${summary.totalDomains ?? domains.length}`}
@@ -246,34 +309,56 @@ export default function EmployeeDetail() {
       </div>
 
       <section className="card" style={{ marginTop: 20, padding: 14 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#102a56', marginBottom: 10 }}>Domains</div>
+        <div
+          style={{
+            fontSize: 13,
+            fontWeight: 700,
+            color: "#102a56",
+            marginBottom: 10,
+          }}
+        >
+          Domains
+        </div>
 
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+        <div style={{ display: "flex", gap: 8, overflowX: "auto" }}>
           {domains.map((domain) => {
             const assigned = domain.assigned;
             const active = String(domain._id) === String(selectedDomainId);
-            const p = Math.max(0, Math.min(100, Number(progressByDomainId[String(domain._id)]?.score || 0)));
+            const p = Math.max(
+              0,
+              Math.min(
+                100,
+                Number(progressByDomainId[String(domain._id)]?.score || 0),
+              ),
+            );
 
             return (
               <button
                 key={domain._id}
                 type="button"
                 disabled={!assigned}
-                onClick={() => assigned && setSelectedDomainId(String(domain._id))}
+                onClick={() =>
+                  assigned && setSelectedDomainId(String(domain._id))
+                }
                 style={{
-                  flex: '0 0 auto',
+                  flex: "0 0 auto",
                   minWidth: 140,
-                  border: active && assigned ? '1px solid #08a6c7' : '1px solid #dbe3ec',
-                  background: active && assigned ? '#eefbfe' : '#fff',
+                  border:
+                    active && assigned
+                      ? "1px solid #08a6c7"
+                      : "1px solid #dbe3ec",
+                  background: active && assigned ? "#eefbfe" : "#fff",
                   borderRadius: 10,
-                  padding: '10px 12px',
-                  textAlign: 'left',
-                  cursor: assigned ? 'pointer' : 'not-allowed',
+                  padding: "10px 12px",
+                  textAlign: "left",
+                  cursor: assigned ? "pointer" : "not-allowed",
                   opacity: assigned ? 1 : 0.5,
                 }}
               >
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#102a56' }}>
-                  {domain.icon || '📚'} {domain.name}
+                <div
+                  style={{ fontSize: 12.5, fontWeight: 700, color: "#102a56" }}
+                >
+                  {domain.icon || "📚"} {domain.name}
                 </div>
 
                 {assigned ? (
@@ -281,18 +366,35 @@ export default function EmployeeDetail() {
                     <div
                       style={{
                         height: 5,
-                        background: '#e8edf5',
+                        background: "#e8edf5",
                         borderRadius: 99,
-                        overflow: 'hidden',
+                        overflow: "hidden",
                         marginTop: 8,
                       }}
                     >
-                      <div style={{ width: `${p}%`, height: '100%', background: '#08a6c7' }} />
+                      <div
+                        style={{
+                          width: `${p}%`,
+                          height: "100%",
+                          background: "#08a6c7",
+                        }}
+                      />
                     </div>
-                    <div style={{ marginTop: 5, fontSize: 10.5, color: '#64748b' }}>{p}% complete</div>
+                    <div
+                      style={{ marginTop: 5, fontSize: 10.5, color: "#64748b" }}
+                    >
+                      {p}% complete
+                    </div>
                   </>
                 ) : (
-                  <div style={{ marginTop: 10, fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>
+                  <div
+                    style={{
+                      marginTop: 10,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: "#94a3b8",
+                    }}
+                  >
                     🔒 Not Assigned
                   </div>
                 )}
@@ -305,13 +407,13 @@ export default function EmployeeDetail() {
       {selectedDomain && !selectedDomain.assigned && (
         <section
           className="card"
-          style={{ marginTop: 22, padding: 40, textAlign: 'center' }}
+          style={{ marginTop: 22, padding: 40, textAlign: "center" }}
         >
           <div style={{ fontSize: 34, marginBottom: 10 }}>🔒</div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: '#102a56' }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#102a56" }}>
             {selectedDomain.name}
           </div>
-          <div style={{ marginTop: 6, fontSize: 13, color: '#64748b' }}>
+          <div style={{ marginTop: 6, fontSize: 13, color: "#64748b" }}>
             Not assigned to the employee.
           </div>
         </section>
@@ -320,49 +422,68 @@ export default function EmployeeDetail() {
       {selectedDomain?.assigned && (
         <>
           <div style={{ marginTop: 22, marginBottom: 12 }}>
-            <div style={{ fontSize: 11, color: '#64748b' }}>Domains › {selectedDomain.name}</div>
-            <h2 style={{ margin: '4px 0 0', color: '#102a56', fontSize: 20 }}>
+            <div style={{ fontSize: 11, color: "#64748b" }}>
+              Domains › {selectedDomain.name}
+            </div>
+            <h2 style={{ margin: "4px 0 0", color: "#102a56", fontSize: 20 }}>
               {selectedDomain.description || selectedDomain.name}
             </h2>
           </div>
 
           <section className="card" style={{ padding: 18, marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                flexDirection: "column",
+              }}
+            >
               <div
                 style={{
                   width: 88,
                   height: 88,
-                  borderRadius: '50%',
+                  borderRadius: "50%",
                   background: `conic-gradient(#08a6c7 ${trainingScore * 3.6}deg, #e4e9f1 0deg)`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
                 <div
                   style={{
                     width: 68,
                     height: 68,
-                    borderRadius: '50%',
-                    background: '#fff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    borderRadius: "50%",
+                    background: "#fff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     fontSize: 16,
                     fontWeight: 800,
-                    color: '#102a56',
+                    color: "#102a56",
                   }}
                 >
                   {trainingScore}%
                 </div>
               </div>
 
-              <div style={{ marginTop: 12, fontSize: 14, fontWeight: 700, color: '#102a56' }}>Training score</div>
-              <div style={{ marginTop: 4, fontSize: 11.5, color: '#64748b' }}>
+              <div
+                style={{
+                  marginTop: 12,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: "#102a56",
+                }}
+              >
+                Training score
+              </div>
+              <div style={{ marginTop: 4, fontSize: 11.5, color: "#64748b" }}>
                 {user.name} · {selectedDomain.name}
               </div>
-              <div style={{ marginTop: 4, fontSize: 11, color: '#64748b' }}>
-                {checklistDone} of {checklistTotal} checklist items · {writeupDone} of {writeupTotal} answered
+              <div style={{ marginTop: 4, fontSize: 11, color: "#64748b" }}>
+                {checklistDone} of {checklistTotal} checklist items ·{" "}
+                {writeupDone} of {writeupTotal} answered
               </div>
             </div>
           </section>
@@ -372,7 +493,11 @@ export default function EmployeeDetail() {
               <SectionTitle
                 icon="📖"
                 title="Training material"
-                subtitle={materialTotal ? `${materialDone} of ${materialTotal} reviewed` : 'Training material'}
+                subtitle={
+                  materialTotal
+                    ? `${materialDone} of ${materialTotal} reviewed`
+                    : "Training material"
+                }
               />
 
               {materials.length ? (
@@ -381,31 +506,47 @@ export default function EmployeeDetail() {
                     <div
                       key={item.id}
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
                         gap: 12,
-                        padding: '11px 0',
-                        borderBottom: '1px solid #e2e8f0',
+                        padding: "11px 0",
+                        borderBottom: "1px solid #e2e8f0",
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flex: 1 }}>
-                        <span style={{ fontSize: 15 }}>{item.reviewed ? '☑️' : '⬜'}</span>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 9,
+                          minWidth: 0,
+                          flex: 1,
+                        }}
+                      >
+                        <span style={{ fontSize: 15 }}>
+                          {item.reviewed ? "☑️" : "⬜"}
+                        </span>
                         <div style={{ minWidth: 0 }}>
                           <div
                             style={{
                               fontSize: 12,
                               fontWeight: 600,
-                              color: '#334155',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
+                              color: "#334155",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
                             }}
                           >
                             {item.title}
                           </div>
-                          <div style={{ fontSize: 10.5, color: item.reviewed ? '#16a34a' : '#94a3b8', marginTop: 3 }}>
-                            {item.reviewed ? 'Reviewed' : 'Not reviewed'}
+                          <div
+                            style={{
+                              fontSize: 10.5,
+                              color: item.reviewed ? "#16a34a" : "#94a3b8",
+                              marginTop: 3,
+                            }}
+                          >
+                            {item.reviewed ? "Reviewed" : "Not reviewed"}
                           </div>
                         </div>
                       </div>
@@ -414,15 +555,15 @@ export default function EmployeeDetail() {
                         type="button"
                         onClick={() => openMaterial(item)}
                         style={{
-                          flex: '0 0 auto',
-                          border: '1px solid #dbe3ec',
-                          background: '#fff',
-                          color: '#102a56',
+                          flex: "0 0 auto",
+                          border: "1px solid #dbe3ec",
+                          background: "#fff",
+                          color: "#102a56",
                           borderRadius: 7,
-                          padding: '6px 13px',
+                          padding: "6px 13px",
                           fontSize: 11,
                           fontWeight: 700,
-                          cursor: 'pointer',
+                          cursor: "pointer",
                         }}
                       >
                         👁 View
@@ -441,27 +582,47 @@ export default function EmployeeDetail() {
               <SectionTitle
                 icon="☑️"
                 title="Training checklist"
-                subtitle={checklistTotal ? `${checklistDone} of ${checklistTotal} completed` : 'Employee checklist progress'}
+                subtitle={
+                  checklistTotal
+                    ? `${checklistDone} of ${checklistTotal} completed`
+                    : "Employee checklist progress"
+                }
               />
 
               <div style={{ marginTop: 12 }}>
-                <ProgressMini label="📄 Training material" done={materialDone} total={materialTotal} />
-                <ProgressMini label="🧰 Tool & concept" done={checklistDone} total={checklistTotal} />
-                <ProgressMini label="✍️ Write-up" done={writeupDone} total={writeupTotal} />
-                <ProgressMini label="🧪 Exercise" done={Number(detail.exercisesDone || 0)} total={Number(detail.exercisesTotal || 0)} />
+                <ProgressMini
+                  label="📄 Training material"
+                  done={materialDone}
+                  total={materialTotal}
+                />
+                <ProgressMini
+                  label="🧰 Tool & concept"
+                  done={checklistDone}
+                  total={checklistTotal}
+                />
+                <ProgressMini
+                  label="✍️ Write-up"
+                  done={writeupDone}
+                  total={writeupTotal}
+                />
+                <ProgressMini
+                  label="🧪 Exercise"
+                  done={Number(detail.exercisesDone || 0)}
+                  total={Number(detail.exercisesTotal || 0)}
+                />
               </div>
 
               <div
                 style={{
                   marginTop: 14,
-                  padding: '10px 12px',
-                  background: '#f8fafc',
+                  padding: "10px 12px",
+                  background: "#f8fafc",
                   borderRadius: 8,
                   fontSize: 11.5,
-                  color: '#64748b',
+                  color: "#64748b",
                 }}
               >
-                <strong style={{ color: '#102a56' }}>Overall checklist:</strong>{' '}
+                <strong style={{ color: "#102a56" }}>Overall checklist:</strong>{" "}
                 {checklistDone} / {checklistTotal} completed
               </div>
             </section>
@@ -476,23 +637,27 @@ export default function EmployeeDetail() {
 
             <button
               type="button"
-              onClick={() => nav(`/employee/${id}/domain/${selectedDomainId}/checklist`)}
+              onClick={() =>
+                nav(`/employee/${id}/domain/${selectedDomainId}/checklist`)
+              }
               disabled={checklistTotal === 0}
               style={{
                 marginTop: 12,
-                width: '100%',
+                width: "100%",
                 height: 40,
-                border: '1px solid #08a6c7',
-                background: checklistTotal === 0 ? '#f1f5f9' : '#eefbfe',
-                color: '#0284a8',
+                border: "1px solid #08a6c7",
+                background: checklistTotal === 0 ? "#f1f5f9" : "#eefbfe",
+                color: "#0284a8",
                 borderRadius: 8,
                 fontSize: 12.5,
                 fontWeight: 700,
-                cursor: checklistTotal === 0 ? 'not-allowed' : 'pointer',
+                cursor: checklistTotal === 0 ? "not-allowed" : "pointer",
                 opacity: checklistTotal === 0 ? 0.6 : 1,
               }}
             >
-              {checklistTotal === 0 ? 'No checklist items' : 'View full checklist →'}
+              {checklistTotal === 0
+                ? "No checklist items"
+                : "View full checklist →"}
             </button>
           </section>
 
@@ -500,36 +665,64 @@ export default function EmployeeDetail() {
             <SectionTitle
               icon="📝"
               title="Write-up questions"
-              subtitle={writeupTotal ? `${writeupDone} of ${writeupTotal} answered` : 'Employee answers'}
+              subtitle={
+                writeupTotal
+                  ? `${writeupDone} of ${writeupTotal} answered`
+                  : "Employee answers"
+              }
             />
 
             {writeupGroups.length === 0 ? (
-              <div className="muted" style={{ marginTop: 12, fontSize: 12 }}>No write-up questions available.</div>
+              <div className="muted" style={{ marginTop: 12, fontSize: 12 }}>
+                No write-up questions available.
+              </div>
             ) : (
               writeupGroups.map((w) => (
                 <div key={w.id} style={{ marginTop: 14 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 6 }}>{w.title}</div>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: 6,
+                    }}
+                  >
+                    {w.title}
+                  </div>
 
                   {(w.questions || []).map((q, index) => (
-                    <div key={q.id} style={{ padding: '13px 0', borderBottom: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#102a56', lineHeight: 1.5 }}>
+                    <div
+                      key={q.id}
+                      style={{
+                        padding: "13px 0",
+                        borderBottom: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: "#102a56",
+                          lineHeight: 1.5,
+                        }}
+                      >
                         Q{index + 1}. {q.text}
                       </div>
 
                       <div
                         style={{
                           marginTop: 8,
-                          padding: '10px 12px',
-                          background: q.answered ? '#f8fafc' : '#f1f5f9',
+                          padding: "10px 12px",
+                          background: q.answered ? "#f8fafc" : "#f1f5f9",
                           borderRadius: 8,
-                          border: '1px solid #e2e8f0',
+                          border: "1px solid #e2e8f0",
                           fontSize: 11.5,
                           lineHeight: 1.6,
-                          color: q.answered ? '#334155' : '#94a3b8',
-                          whiteSpace: 'pre-wrap',
+                          color: q.answered ? "#334155" : "#94a3b8",
+                          whiteSpace: "pre-wrap",
                         }}
                       >
-                        {q.answered ? q.answer : 'No answer submitted'}
+                        {q.answered ? q.answer : "No answer submitted"}
                       </div>
 
                       <div
@@ -537,10 +730,10 @@ export default function EmployeeDetail() {
                           marginTop: 5,
                           fontSize: 10.5,
                           fontWeight: 600,
-                          color: q.answered ? '#16a34a' : '#94a3b8',
+                          color: q.answered ? "#16a34a" : "#94a3b8",
                         }}
                       >
-                        {q.answered ? '✓ Answered' : '○ Not answered'}
+                        {q.answered ? "✓ Answered" : "○ Not answered"}
                       </div>
                     </div>
                   ))}
@@ -557,30 +750,90 @@ export default function EmployeeDetail() {
             />
             <div style={{ marginTop: 10 }}>
               {exSubs.length === 0 ? (
-                <div className="muted" style={{ padding: 10, fontSize: 12 }}>No exercises for this domain.</div>
+                <div className="muted" style={{ padding: 10, fontSize: 12 }}>
+                  No exercises for this domain.
+                </div>
               ) : (
                 exSubs.map(({ ex, subs }) => {
-                  const mine = subs.find((s) => String(s.employee?._id || s.employee) === String(user.id || user._id));
+                  const mine = subs.find(
+                    (s) =>
+                      String(s.employee?._id || s.employee) ===
+                      String(user.id || user._id),
+                  );
                   return (
-                    <div key={ex._id} style={{ padding: '12px 0', borderBottom: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+                    <div
+                      key={ex._id}
+                      style={{
+                        padding: "12px 0",
+                        borderBottom: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          gap: 12,
+                        }}
+                      >
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#102a56' }}>{ex.title}</div>
-                          <div style={{ marginTop: 3, fontSize: 10.5, color: mine?.completed ? '#16a34a' : '#94a3b8' }}>
-                            {mine?.completed ? '✓ Completed' : '○ Not completed'}
+                          <div
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: 700,
+                              color: "#102a56",
+                            }}
+                          >
+                            {ex.title}
+                          </div>
+                          <div
+                            style={{
+                              marginTop: 3,
+                              fontSize: 10.5,
+                              color: mine?.completed ? "#16a34a" : "#94a3b8",
+                            }}
+                          >
+                            {mine?.completed
+                              ? "✓ Completed"
+                              : "○ Not completed"}
                           </div>
                           {mine?.driveLink ? (
-                            <div style={{ marginTop: 8, padding: '8px 10px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 10.5, color: '#475569', wordBreak: 'break-all' }}>
-                              <strong style={{ color: '#102a56' }}>Google Drive:</strong> {mine.driveLink}
+                            <div
+                              style={{
+                                marginTop: 8,
+                                padding: "8px 10px",
+                                background: "#f8fafc",
+                                border: "1px solid #e2e8f0",
+                                borderRadius: 7,
+                                fontSize: 10.5,
+                                color: "#475569",
+                                wordBreak: "break-all",
+                              }}
+                            >
+                              <strong style={{ color: "#102a56" }}>
+                                Google Drive:
+                              </strong>{" "}
+                              {mine.driveLink}
                             </div>
                           ) : (
-                            <div className="muted" style={{ marginTop: 6, fontSize: 11 }}>No submission yet.</div>
+                            <div
+                              className="muted"
+                              style={{ marginTop: 6, fontSize: 11 }}
+                            >
+                              No submission yet.
+                            </div>
                           )}
                         </div>
                         {mine?.driveLink && (
                           <button
                             className="training-small-button"
-                            onClick={() => window.open(mine.driveLink, '_blank', 'noopener,noreferrer')}
+                            onClick={() =>
+                              window.open(
+                                mine.driveLink,
+                                "_blank",
+                                "noopener,noreferrer",
+                              )
+                            }
                           >
                             🔗 Open
                           </button>
@@ -592,34 +845,50 @@ export default function EmployeeDetail() {
               )}
             </div>
           </section>
-
         </>
       )}
 
       {showDomainModal && (
         <div
           style={{
-            position: 'fixed',
+            position: "fixed",
             inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            background: "rgba(0,0,0,0.6)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             zIndex: 9999,
             padding: 20,
           }}
         >
-          <div className="card" style={{ width: '100%', maxWidth: 500, maxHeight: '80vh', overflowY: 'auto', padding: 24 }}>
-            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 20 }}>
+          <div
+            className="card"
+            style={{
+              width: "100%",
+              maxWidth: 500,
+              maxHeight: "80vh",
+              overflowY: "auto",
+              padding: 24,
+            }}
+          >
+            <div
+              className="row"
+              style={{ justifyContent: "space-between", marginBottom: 20 }}
+            >
               <div>
                 <h2 style={{ margin: 0 }}>Assign Domains</h2>
                 <p className="muted">Select domains for {user.name}</p>
               </div>
 
-              <button className="btn link" onClick={() => setShowDomainModal(false)}>✕</button>
+              <button
+                className="btn link"
+                onClick={() => setShowDomainModal(false)}
+              >
+                ✕
+              </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {allDomains.map((domain) => {
                 const domainId = String(domain._id || domain.id);
                 const checked = selectedDomains.includes(domainId);
@@ -628,20 +897,29 @@ export default function EmployeeDetail() {
                   <label
                     key={domainId}
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
+                      display: "flex",
+                      alignItems: "center",
                       gap: 12,
                       padding: 14,
-                      border: '1px solid var(--border)',
+                      border: "1px solid var(--border)",
                       borderRadius: 8,
-                      cursor: 'pointer',
+                      cursor: "pointer",
                     }}
                   >
-                    <input type="checkbox" checked={checked} onChange={() => toggleDomain(domainId)} />
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleDomain(domainId)}
+                    />
                     <div>
                       <div style={{ fontWeight: 700 }}>{domain.name}</div>
                       {domain.description && (
-                        <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{domain.description}</div>
+                        <div
+                          className="muted"
+                          style={{ fontSize: 12, marginTop: 3 }}
+                        >
+                          {domain.description}
+                        </div>
                       )}
                     </div>
                   </label>
@@ -649,10 +927,19 @@ export default function EmployeeDetail() {
               })}
             </div>
 
-            <div className="row" style={{ justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-              <button className="btn" onClick={() => setShowDomainModal(false)}>Cancel</button>
-              <button className="btn primary" onClick={saveDomains} disabled={savingDomains}>
-                {savingDomains ? 'Saving...' : 'Save Domains'}
+            <div
+              className="row"
+              style={{ justifyContent: "flex-end", gap: 10, marginTop: 20 }}
+            >
+              <button className="btn" onClick={() => setShowDomainModal(false)}>
+                Cancel
+              </button>
+              <button
+                className="btn primary"
+                onClick={saveDomains}
+                disabled={savingDomains}
+              >
+                {savingDomains ? "Saving..." : "Save Domains"}
               </button>
             </div>
           </div>
@@ -660,39 +947,81 @@ export default function EmployeeDetail() {
       )}
 
       {previewDoc && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            zIndex: 9999,
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
           <div
             style={{
               height: 58,
-              background: '#fff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '0 18px',
-              borderBottom: '1px solid #e2e8f0',
+              background: "#fff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "0 18px",
+              borderBottom: "1px solid #e2e8f0",
               flexShrink: 0,
             }}
           >
-            <div style={{ fontWeight: 700, color: 'var(--navy)', fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div
+              style={{
+                fontWeight: 700,
+                color: "var(--navy)",
+                fontSize: 14,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
               {previewDoc.title}
             </div>
             <button
               onClick={() => setPreviewDoc(null)}
-              style={{ border: 'none', background: '#f1f5f9', color: '#334155', width: 34, height: 34, borderRadius: 7, cursor: 'pointer', fontSize: 18, fontWeight: 700 }}
+              style={{
+                border: "none",
+                background: "#f1f5f9",
+                color: "#334155",
+                width: 34,
+                height: 34,
+                borderRadius: 7,
+                cursor: "pointer",
+                fontSize: 18,
+                fontWeight: 700,
+              }}
             >
               ×
             </button>
           </div>
 
-          <div style={{ flex: 1, background: '#e5e7eb', overflow: 'hidden' }}>
+          <div style={{ flex: 1, background: "#e5e7eb", overflow: "hidden" }}>
             {previewDoc.cloudinaryUrl || previewDoc.previewUrl ? (
               <iframe
                 src={`${previewDoc.cloudinaryUrl || previewDoc.previewUrl}#toolbar=0`}
                 title={previewDoc.title}
-                style={{ width: '100%', height: '100%', border: 'none', display: 'block', background: '#fff' }}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  border: "none",
+                  display: "block",
+                  background: "#fff",
+                }}
               />
             ) : (
-              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+              <div
+                style={{
+                  height: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#64748b",
+                }}
+              >
                 Preview not available.
               </div>
             )}
@@ -711,24 +1040,39 @@ export default function EmployeeDetail() {
   );
 }
 
-const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
-const fmtDay = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
+const fmtDay = (d) =>
+  d
+    ? new Date(d).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "—";
 
 function ProfileCard({ user: u, onUpdated }) {
   const [open, setOpen] = useState(false);
   const [showResume, setShowResume] = useState(false);
-  const STATUS_LABEL = { on_training: 'On training', ongoing_interview: 'Ongoing interview', deployed: 'Deployed' };
+  const STATUS_LABEL = {
+    on_training: "On training",
+    ongoing_interview: "Ongoing interview",
+    deployed: "Deployed",
+  };
   const { user: me } = useAuth();
   const { toast, toastError } = useToast();
-  const canEdit = ['admin', 'bu', 'manager'].includes(me?.role);
+  const canEdit = ["admin", "bu", "manager"].includes(me?.role);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ jobStatus: '', benchStart: '', deployedAt: '' });
+  const [form, setForm] = useState({
+    jobStatus: "",
+    benchStart: "",
+    deployedAt: "",
+  });
   const today = new Date().toISOString().slice(0, 10);
 
   const startEdit = () => {
     setForm({
-      jobStatus: u.jobStatus || 'on_training',
+      jobStatus: u.jobStatus || "on_training",
       benchStart: toInputDate(u.benchStart),
       deployedAt: toInputDate(u.deployedAt),
     });
@@ -736,9 +1080,13 @@ function ProfileCard({ user: u, onUpdated }) {
   };
 
   const save = async () => {
-    if (!form.benchStart) return toastError('Bench start date is required');
-    if (form.jobStatus === 'deployed' && form.deployedAt && form.deployedAt < form.benchStart) {
-      return toastError('Deployed date cannot be before the bench start date');
+    if (!form.benchStart) return toastError("Bench start date is required");
+    if (
+      form.jobStatus === "deployed" &&
+      form.deployedAt &&
+      form.deployedAt < form.benchStart
+    ) {
+      return toastError("Deployed date cannot be before the bench start date");
     }
     setSaving(true);
     try {
@@ -746,10 +1094,10 @@ function ProfileCard({ user: u, onUpdated }) {
         u.id || u._id,
         form.jobStatus,
         form.benchStart,
-        form.jobStatus === 'deployed' ? form.deployedAt || today : null
+        form.jobStatus === "deployed" ? form.deployedAt || today : null,
       );
       onUpdated && onUpdated(res.user);
-      toast('Status and bench dates updated');
+      toast("Status and bench dates updated");
       setEditing(false);
     } catch (e) {
       toastError(e);
@@ -763,46 +1111,110 @@ function ProfileCard({ user: u, onUpdated }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         style={{
-          width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 0,
+          width: "100%",
+          background: "none",
+          border: "none",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: 0,
         }}
       >
-        <span style={{ fontWeight: 750, color: '#102a56', fontSize: 15 }}>Profile Details</span>
-        <span style={{ fontSize: 13, color: '#64748b' }}>{open ? '▲' : '▼'}</span>
+        <span style={{ fontWeight: 750, color: "#102a56", fontSize: 15 }}>
+          Profile Details
+        </span>
+        <span style={{ fontSize: 13, color: "#64748b" }}>
+          {open ? "▲" : "▼"}
+        </span>
       </button>
 
       {open && (
         <div
           className="grid"
-          style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10, fontSize: 13, marginTop: 14 }}
+          style={{
+            gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))",
+            gap: 10,
+            fontSize: 13,
+            marginTop: 14,
+          }}
         >
-          <div><b>LSID:</b> {u.employeeCode || '—'}</div>
-          <div><b>Name:</b> {u.name}</div>
-          <div><b>Email:</b> {u.email}</div>
-          <div><b>Contact:</b> {u.contactNumber || '—'}</div>
-          <div><b>Preferred location:</b> {u.preferredLocation || '—'}</div>
-          <div><b>BU:</b> {u.buName || '—'}</div>
-          <div><b>Category:</b> {u.categoryName || '—'}</div>
-          <div><b>Trainer:</b> {u.trainerName || '—'}</div>
-          <div><b>Status:</b> {STATUS_LABEL[u.jobStatus] || '—'}</div>
-          <div><b>Bench start date:</b> {fmtDay(u.benchStart)}{u.benchStartSet === false ? ' (joining date)' : ''}</div>
-          {u.jobStatus === 'deployed' && <div><b>Deployed on:</b> {fmtDay(u.deployedAt)}</div>}
+          <div>
+            <b>LSID:</b> {u.employeeCode || "—"}
+          </div>
+          <div>
+            <b>Name:</b> {u.name}
+          </div>
+          <div>
+            <b>Email:</b> {u.email}
+          </div>
+          <div>
+            <b>Contact:</b> {u.contactNumber || "—"}
+          </div>
+          <div>
+            <b>Preferred location:</b> {u.preferredLocation || "—"}
+          </div>
+          <div>
+            <b>BU:</b> {u.buName || "—"}
+          </div>
+          <div>
+            <b>Category:</b> {u.categoryName || "—"}
+          </div>
+          <div>
+            <b>Trainers:</b>
+
+            {(u.trainers?.length
+              ? u.trainers.map((t) => t.name)
+              : u.trainerName
+                ? [u.trainerName]
+                : []
+            ).join(", ") || "—"}
+          </div>
+          <div>
+            <b>Status:</b> {STATUS_LABEL[u.jobStatus] || "—"}
+          </div>
+          <div>
+            <b>Bench start date:</b> {fmtDay(u.benchStart)}
+            {u.benchStartSet === false ? " (joining date)" : ""}
+          </div>
+          {u.jobStatus === "deployed" && (
+            <div>
+              <b>Deployed on:</b> {fmtDay(u.deployedAt)}
+            </div>
+          )}
           <div>
             <b>Bench ageing:</b> {u.benchDays ?? 0} days
-            {u.benchBucket ? <span className="muted"> ({u.benchBucket} days bucket)</span> : null}
-            {u.jobStatus === 'deployed' ? <span className="muted"> — until deployment</span> : null}
+            {u.benchBucket ? (
+              <span className="muted"> ({u.benchBucket} days bucket)</span>
+            ) : null}
+            {u.jobStatus === "deployed" ? (
+              <span className="muted"> — until deployment</span>
+            ) : null}
           </div>
-          <div><b>🔥 Streak:</b> {u.streak?.current ?? 0} days (best {u.streak?.longest ?? 0})</div>
-          <div style={{ gridColumn: '1 / -1' }}><b>Skills:</b> {(u.skills || []).join(', ') || '—'}</div>
+          <div>
+            <b>🔥 Streak:</b> {u.streak?.current ?? 0} days (best{" "}
+            {u.streak?.longest ?? 0})
+          </div>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <b>Skills:</b> {(u.skills || []).join(", ") || "—"}
+          </div>
 
-          <div style={{ gridColumn: '1 / -1' }}>
-            <button type="button" className="training-small-button" onClick={() => setShowResume(true)}>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <button
+              type="button"
+              className="training-small-button"
+              onClick={() => setShowResume(true)}
+            >
               📄 View resume
             </button>
           </div>
           {canEdit && !editing && (
-            <div style={{ gridColumn: '1 / -1' }}>
-              <button type="button" className="training-small-button" onClick={startEdit}>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <button
+                type="button"
+                className="training-small-button"
+                onClick={startEdit}
+              >
                 ✏️ Edit status & bench dates
               </button>
             </div>
@@ -811,13 +1223,25 @@ function ProfileCard({ user: u, onUpdated }) {
           {canEdit && editing && (
             <div
               style={{
-                gridColumn: '1 / -1', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end',
-                background: '#f4f6fb', padding: 12, borderRadius: 10,
+                gridColumn: "1 / -1",
+                display: "flex",
+                gap: 12,
+                flexWrap: "wrap",
+                alignItems: "flex-end",
+                background: "#f4f6fb",
+                padding: 12,
+                borderRadius: 10,
               }}
             >
               <div className="field" style={{ margin: 0, minWidth: 170 }}>
                 <label>Status</label>
-                <select className="select" value={form.jobStatus} onChange={(e) => setForm({ ...form, jobStatus: e.target.value })}>
+                <select
+                  className="select"
+                  value={form.jobStatus}
+                  onChange={(e) =>
+                    setForm({ ...form, jobStatus: e.target.value })
+                  }
+                >
                   <option value="on_training">On training</option>
                   <option value="ongoing_interview">Ongoing interview</option>
                   <option value="deployed">Deployed</option>
@@ -825,20 +1249,45 @@ function ProfileCard({ user: u, onUpdated }) {
               </div>
               <div className="field" style={{ margin: 0 }}>
                 <label>Bench start date</label>
-                <input className="input" type="date" max={today} value={form.benchStart}
-                  onChange={(e) => setForm({ ...form, benchStart: e.target.value })} />
+                <input
+                  className="input"
+                  type="date"
+                  max={today}
+                  value={form.benchStart}
+                  onChange={(e) =>
+                    setForm({ ...form, benchStart: e.target.value })
+                  }
+                />
               </div>
-              {form.jobStatus === 'deployed' && (
+              {form.jobStatus === "deployed" && (
                 <div className="field" style={{ margin: 0 }}>
                   <label>Deployed date</label>
-                  <input className="input" type="date" min={form.benchStart} max={today} value={form.deployedAt}
-                    onChange={(e) => setForm({ ...form, deployedAt: e.target.value })} />
+                  <input
+                    className="input"
+                    type="date"
+                    min={form.benchStart}
+                    max={today}
+                    value={form.deployedAt}
+                    onChange={(e) =>
+                      setForm({ ...form, deployedAt: e.target.value })
+                    }
+                  />
                 </div>
               )}
-              <button type="button" className="training-small-button" onClick={save} disabled={saving}>
-                {saving ? 'Saving…' : 'Save'}
+              <button
+                type="button"
+                className="training-small-button"
+                onClick={save}
+                disabled={saving}
+              >
+                {saving ? "Saving…" : "Save"}
               </button>
-              <button type="button" className="training-small-button" onClick={() => setEditing(false)} disabled={saving}>
+              <button
+                type="button"
+                className="training-small-button"
+                onClick={() => setEditing(false)}
+                disabled={saving}
+              >
                 Cancel
               </button>
             </div>
@@ -846,8 +1295,12 @@ function ProfileCard({ user: u, onUpdated }) {
         </div>
       )}
 
-      {showResume && <ResumeViewer userId={u.id || u._id} onClose={() => setShowResume(false)} />}
-
+      {showResume && (
+        <ResumeViewer
+          userId={u.id || u._id}
+          onClose={() => setShowResume(false)}
+        />
+      )}
     </section>
   );
 }
@@ -870,13 +1323,43 @@ function ProgressMini({ label, done, total }) {
   const percent = t ? Math.min(100, Math.max(0, (d / t) * 100)) : 0;
 
   return (
-    <div style={{ background: '#f8fafc', borderRadius: 9, padding: 10, marginBottom: 9 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#52658a' }}>
+    <div
+      style={{
+        background: "#f8fafc",
+        borderRadius: 9,
+        padding: 10,
+        marginBottom: 9,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          fontSize: 11,
+          color: "#52658a",
+        }}
+      >
         <span>{label}</span>
-        <span>{d} / {t}</span>
+        <span>
+          {d} / {t}
+        </span>
       </div>
-      <div style={{ marginTop: 7, height: 5, background: '#dfe6ef', borderRadius: 99, overflow: 'hidden' }}>
-        <div style={{ width: `${percent}%`, height: '100%', background: '#08a6c7' }} />
+      <div
+        style={{
+          marginTop: 7,
+          height: 5,
+          background: "#dfe6ef",
+          borderRadius: 99,
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            width: `${percent}%`,
+            height: "100%",
+            background: "#08a6c7",
+          }}
+        />
       </div>
     </div>
   );
